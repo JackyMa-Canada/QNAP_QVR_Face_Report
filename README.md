@@ -12,6 +12,17 @@ A visitor analytics dashboard for **QNAP QVR Face**. It runs on your QNAP NAS in
 - **Automatic sync** from QVR Face every 10 minutes (or import CSV files instead)
 - **English and Chinese**, works on phones too
 
+**Screenshots** (demo data)
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+Monthly management PDF:
+
+<p>
+  <img src="docs/screenshots/report-page1.png" width="49%" alt="Monthly report PDF, page 1">
+  <img src="docs/screenshots/report-page2.png" width="49%" alt="Monthly report PDF, page 2">
+</p>
+
 ---
 
 ## Requirements
@@ -225,3 +236,9 @@ Check QVR Face first; the app only shows what QVR Face records:
 ---
 
 *This project is not affiliated with or endorsed by QNAP Systems, Inc. QNAP and QVR are trademarks of QNAP Systems, Inc.*
+
+---
+
+## License
+
+MIT License. See [LICENSE](LICENSE). The software is provided "as is", without warranty of any kind.
