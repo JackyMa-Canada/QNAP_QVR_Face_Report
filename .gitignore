@@ -1,0 +1,12 @@
+# runtime data from the NAS: database (names, times), settings.json (passwords), TLS key
+data/
+*.db
+*.db-wal
+*.db-shm
+settings.json
+SETUP_CODE.txt
+tls/
+# build output
+dist/
+__pycache__/
+*.pyc
