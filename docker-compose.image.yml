@@ -1,0 +1,23 @@
+# QVR Face Report (method B: prebuilt image) - paste into Container Station > Applications > Create
+# Only TZ needs checking. Passwords and the QVR Face connection are set in the browser.
+services:
+  qvr-face-report:
+    image: qvr-face-report:1.6          # imported from qvr-face-report-<arch>.tar, or your registry
+    container_name: qvr-face-report
+    restart: unless-stopped
+    ports:
+      - "8090:8000"                     # open https://NAS-IP:8090
+    environment:
+      TZ: America/Toronto               # <-- CHANGE to the NAS time zone
+      HTTPS: "true"                     # encrypted connection (self-signed certificate unless you add your own)
+      DEFAULT_LANG: zh                  # zh or en
+      VISIT_WINDOW_MINUTES: "30"        # same person within 30 min = 1 visit
+      QVR_SYNC_MINUTES: "10"            # how often to pull new detections from QVR Face
+      QVR_BACKFILL_DAYS: "90"           # history to pull the first time
+      REPORT_KEEP_MONTHS: "12"          # monthly reports to keep
+      DATA_KEEP_DAYS: "0"               # delete raw records (with names) older than N days; 0 = keep
+      SCAN_INTERVAL_SECONDS: "60"       # how often to check data/inbox for CSV files
+      DATE_DAY_FIRST: "false"           # true if CSV dates look like 31/12/2026
+      # No passwords here: open https://NAS-IP:8090 after start-up and use the setup page.
+    volumes:
+      - /share/Container/qvr-face-report/data:/data   # database + inbox folder live here

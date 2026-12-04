@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QVR Face Report</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-block">
+      <h1 id="report-title">QVR Face Report</h1>
+      <div class="subtitle" id="data-status">&nbsp;</div>
+    </div>
+    <div class="actions no-print">
+      <button id="btn-sync" class="btn" data-i18n="sync" hidden>立即同步</button>
+      <button id="btn-upload" class="btn" data-i18n="upload">上載 CSV</button>
+      <input id="file-input" type="file" accept=".csv,text/csv" multiple hidden>
+      <button id="btn-csv" class="btn" data-i18n="exportCsv">匯出 CSV</button>
+      <button id="btn-pdf" class="btn btn-primary" data-i18n="exportPdf">匯出 PDF</button>
+      <button id="btn-lang" class="btn btn-ghost" title="Language">EN</button>
+      <button id="btn-settings" class="btn btn-ghost" data-i18n="settings">設定</button>
+    </div>
+  </header>
+
+  <section class="filters card">
+    <div class="filter">
+      <label data-i18n="report">報告</label>
+      <select id="f-report"><option value="" data-i18n="live">即時數據</option></select>
+    </div>
+    <div class="filter live-only">
+      <label data-i18n="from">開始日期</label>
+      <input type="date" id="f-start">
+    </div>
+    <div class="filter live-only">
+      <label data-i18n="to">結束日期</label>
+      <input type="date" id="f-end">
+    </div>
+    <div class="filter quick no-print live-only">
+      <label>&nbsp;</label>
+      <div class="chips">
+        <button class="chip" data-range="7" data-i18n="last7">最近 7 日</button>
+        <button class="chip" data-range="30" data-i18n="last30">最近 30 日</button>
+        <button class="chip" data-range="all" data-i18n="all">全部</button>
+      </div>
+    </div>
+    <div class="filter">
+      <label data-i18n="camera">Camera</label>
+      <select id="f-camera"><option value="" data-i18n="allCameras">全部 camera</option></select>
+    </div>
+    <div class="filter">
+      <label data-i18n="visitorType">訪客類型</label>
+      <select id="f-type">
+        <option value="" data-i18n="allVisitors">全部</option>
+        <option value="Registered" data-i18n="registered">已登記</option>
+        <option value="Unregistered" data-i18n="unregistered">陌生人</option>
+      </select>
+    </div>
+  </section>
+
+  <div id="empty" class="card empty" hidden>
+    <h2 data-i18n="emptyTitle">未有數據</h2>
+    <p data-i18n="emptyBody">將 QVR Face 匯出嘅 CSV 放入 NAS 嘅 inbox 資料夾，或者撳右上角「上載 CSV」。</p>
+  </div>
+
+  <div id="nodata" class="card empty" hidden>
+    <h2 data-i18n="noDataTitle">呢個篩選條件冇到訪記錄</h2>
+    <p data-i18n="noDataBody">試下改日期範圍、camera 或者訪客類型。</p>
+    <button id="btn-reset" class="btn" data-i18n="resetFilters">清除篩選</button>
+  </div>
+
+  <main id="dashboard">
+    <section class="kpis">
+      <div class="card kpi"><div class="kpi-label" data-i18n="kTotal">已識別到訪</div><div class="kpi-value" id="k-total">–</div></div>
+      <div class="card kpi"><div class="kpi-label" data-i18n="kUnique">不重複人數</div><div class="kpi-value" id="k-unique">–</div></div>
+      <div class="card kpi"><div class="kpi-label" data-i18n="kGender">男 / 女</div><div class="kpi-value" id="k-gender">–</div></div>
+      <div class="card kpi"><div class="kpi-label" data-i18n="kAge">平均年齡</div><div class="kpi-value" id="k-age">–</div></div>
+      <div class="card kpi"><div class="kpi-label" data-i18n="kPeak">高峰時段</div><div class="kpi-value" id="k-peak">–</div></div>
+      <div class="card kpi"><div class="kpi-label" data-i18n="kUnreg">陌生人比例</div><div class="kpi-value" id="k-unreg">–</div></div>
+    </section>
+
+    <div id="notice" class="notice" hidden></div>
+    <div id="charts">
+    <section class="grid grid-3">
+      <div class="card chart-card"><h3 data-i18n="cGender">男女比例</h3><div class="chart-box"><canvas id="c-gender"></canvas></div></div>
+      <div class="card chart-card"><h3 data-i18n="cAge">年齡分佈</h3><div class="chart-box"><canvas id="c-age"></canvas></div></div>
+      <div class="card chart-card"><h3 data-i18n="cHour">每小時人流</h3><div class="chart-box"><canvas id="c-hour"></canvas></div></div>
+    </section>
+
+    <section class="grid grid-2">
+      <div class="card chart-card"><h3 data-i18n="cDaily">每日到訪趨勢</h3><div class="chart-box"><canvas id="c-daily"></canvas></div></div>
+      <div class="card chart-card"><h3 data-i18n="cHeat">星期 × 時段熱圖</h3><div class="heat-wrap" id="heatmap"></div></div>
+    </section>
+
+    <section class="grid grid-3">
+      <div class="card chart-card"><h3 data-i18n="cType">已登記 vs 陌生人</h3><div class="chart-box small"><canvas id="c-type"></canvas></div></div>
+      <div class="card chart-card"><h3 data-i18n="cEmotion">表情</h3><div class="chart-box small"><canvas id="c-emotion"></canvas></div></div>
+      <div class="card chart-card"><h3 data-i18n="cCamera">各 camera 到訪</h3><div class="chart-box small"><canvas id="c-camera"></canvas></div></div>
+    </section>
+
+    </div>
+    <p class="footnote" id="footnote"></p>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="/static/vendor/chart.umd.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

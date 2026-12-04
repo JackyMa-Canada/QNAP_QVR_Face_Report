@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QVR Face Report – Settings</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    body { max-width: 760px; }
+    .form { padding: 22px 24px; margin-bottom: 16px; }
+    .form h2 { margin: 0 0 4px; font-size: 17px; }
+    .form .hint { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; }
+    .row .full { grid-column: 1 / -1; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 13px; font-weight: 600; color: #374151; }
+    .field input { font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; }
+    .field input:focus { outline: 2px solid #c7d6f2; border-color: var(--accent); }
+    .check { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-top: 26px; }
+    .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .msg { font-size: 13px; padding: 10px 12px; border-radius: 8px; margin-top: 12px; white-space: pre-wrap; }
+    .msg.ok { background: #e8f5ee; color: #17663a; }
+    .msg.err { background: #fdecec; color: #9b1c1c; }
+    .diag { font-size: 13px; color: #374151; }
+    .diag dt { font-weight: 600; margin-top: 8px; }
+    .diag dd { margin: 2px 0 0; color: var(--muted); word-break: break-word; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title-block">
+      <h1 id="page-title" data-i18n="setupTitle">首次設定</h1>
+      <div class="subtitle" id="page-sub" data-i18n="setupSub">設定 dashboard 登入密碼同 QVR Face 連線。密碼唔會儲存喺 YAML 入面。</div>
+    </div>
+    <div class="actions">
+      <button id="btn-lang" class="btn btn-ghost" type="button">EN</button>
+      <a id="btn-back" class="btn" href="/" hidden data-i18n="back">返回 dashboard</a>
+    </div>
+  </header>
+
+  <form id="form" autocomplete="off">
+    <section class="card form" id="code-card" hidden>
+      <h2 data-i18n="secCode">設定碼</h2>
+      <p class="hint" data-i18n="hintCode">為咗防止其他人搶先設定，請輸入安裝時產生嘅設定碼。喺 Container Station → Containers → qvr-face-report → Logs 搵「SETUP CODE」，或者喺 File Station 打開 Container/qvr-face-report/data/SETUP_CODE.txt。</p>
+      <div class="row">
+        <div class="field"><label data-i18n="fCode">設定碼（8 個字元）</label><input id="setup_code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em"></div>
+      </div>
+    </section>
+
+    <section class="card form">
+      <h2 data-i18n="secLogin">Dashboard 登入</h2>
+      <p class="hint" id="hint-login" data-i18n="hintLoginSetup">打開 dashboard 嗰陣要輸入呢個帳戶同密碼。</p>
+      <div class="row">
+        <div class="field full"><label data-i18n="fTitle">報告標題</label><input id="title" maxlength="80"></div>
+        <div class="field"><label data-i18n="fUser">使用者名稱</label><input id="app_user" required maxlength="40" autocomplete="off"></div>
+        <div class="field"></div>
+        <div class="field"><label data-i18n="fPass">密碼（最少 8 個字元）</label><input id="app_password" type="password" autocomplete="new-password"></div>
+        <div class="field"><label data-i18n="fPass2">再輸入一次密碼</label><input id="app_password2" type="password" autocomplete="new-password"></div>
+      </div>
+    </section>
+
+    <section class="card form">
+      <h2 data-i18n="secQvr">QVR Face 連線</h2>
+      <p class="hint" data-i18n="hintQvr">用一個 NAS 管理員群組帳戶（冇開兩步驟驗證）。留空就唔用 API，只用 CSV。</p>
+      <div class="row">
+        <div class="field"><label data-i18n="fHost">NAS IP</label><input id="qvr_host" placeholder="192.168.1.100"></div>
+        <div class="field"><label data-i18n="fPort">Port</label><input id="qvr_port" placeholder="8080" inputmode="numeric"></div>
+        <div class="field"><label data-i18n="fQUser">NAS 帳戶</label><input id="qvr_user" autocomplete="off"></div>
+        <div class="field"><label data-i18n="fQPass">NAS 密碼</label><input id="qvr_password" type="password" autocomplete="new-password"></div>
+        <label class="check full"><input id="qvr_https" type="checkbox"> <span data-i18n="fHttps">用 HTTPS 連線</span></label>
+      </div>
+      <div class="bar" style="margin-top:16px">
+        <button id="btn-test" class="btn" type="button" data-i18n="test">測試連線</button>
+      </div>
+      <div id="test-msg" class="msg" hidden></div>
+    </section>
+
+    <div class="bar">
+      <button id="btn-save" class="btn btn-primary" type="submit" data-i18n="saveSetup">完成設定</button>
+    </div>
+    <div id="save-msg" class="msg" hidden></div>
+  </form>
+
+  <section id="diag" class="card form" hidden style="margin-top:16px">
+    <h2 data-i18n="secDiag">同步狀態</h2>
+    <dl class="diag" id="diag-list"></dl>
+  </section>
+
+<script>
+(() => {
+  "use strict";
+  const T = {
+    zh: {
+      setupTitle: "首次設定", setupSub: "設定 dashboard 登入密碼同 QVR Face 連線。密碼唔會儲存喺 YAML 入面。",
+      settingsTitle: "設定", settingsSub: "修改登入密碼或者 QVR Face 連線。密碼欄留空 = 保持不變。",
+      back: "返回 dashboard", secLogin: "Dashboard 登入",
+      secCode: "設定碼", fCode: "設定碼（8 個字元）",
+      hintCode: "為咗防止其他人搶先設定，請輸入安裝時產生嘅設定碼。喺 Container Station → Containers → qvr-face-report → Logs 搵「SETUP CODE」，或者喺 File Station 打開 Container/qvr-face-report/data/SETUP_CODE.txt。",
+      badCode: "設定碼唔啱。請再睇一次 log 或者 SETUP_CODE.txt（輸入錯太多次會換過新碼）。", codeRequired: "請輸入設定碼。",
+      hintLoginSetup: "打開 dashboard 嗰陣要輸入呢個帳戶同密碼。",
+      hintLoginSettings: "密碼留空就唔會改。改咗密碼之後，瀏覽器會要求你重新登入。",
+      fTitle: "報告標題", fUser: "使用者名稱", fPass: "密碼（最少 8 個字元）", fPass2: "再輸入一次密碼",
+      secQvr: "QVR Face 連線", hintQvr: "用一個 NAS 管理員群組帳戶（冇開兩步驟驗證）。留空就唔用 API，只用 CSV。",
+      fHost: "NAS IP", fPort: "Port", fQUser: "NAS 帳戶", fQPass: "NAS 密碼", fHttps: "用 HTTPS 連線",
+      savedPw: "已儲存（留空 = 保持不變）",
+      test: "測試連線", testing: "測試緊…", testOk: (t) => `✅ 連線成功。搵到 ${t.length} 個分析任務：${t.join("、") || "（冇）"}`,
+      testFail: "❌ 連線失敗：", missing: "請填 NAS IP、帳戶同密碼。",
+      saveSetup: "完成設定", saveSettings: "儲存", saving: "儲存緊…",
+      saved: "✅ 已儲存。", savedSetup: "✅ 設定完成，即將打開 dashboard，請用啱啱設定嘅帳戶登入。",
+      pwMismatch: "兩次輸入嘅密碼唔一樣。", pwShort: "密碼最少要 8 個字元。", pwRequired: "請設定 dashboard 密碼。",
+      secDiag: "同步狀態", dLast: "上次同步", dErr: "錯誤", dResult: "上次結果", dTypes: "API object_type",
+      none: "–", noErr: "冇",
+    },
+    en: {
+      setupTitle: "First-time setup", setupSub: "Set the dashboard login and the QVR Face connection. Passwords are not stored in the YAML.",
+      settingsTitle: "Settings", settingsSub: "Change the login or the QVR Face connection. Leave a password empty to keep it.",
+      back: "Back to dashboard", secLogin: "Dashboard login",
+      secCode: "Setup code", fCode: "Setup code (8 characters)",
+      hintCode: "To stop anyone else on the network from setting this up first, enter the code created at install. Find “SETUP CODE” in Container Station → Containers → qvr-face-report → Logs, or open Container/qvr-face-report/data/SETUP_CODE.txt in File Station.",
+      badCode: "Wrong setup code. Check the log or SETUP_CODE.txt again (too many wrong tries create a new code).", codeRequired: "Please enter the setup code.",
+      hintLoginSetup: "You will use this user name and password to open the dashboard.",
+      hintLoginSettings: "Leave the password empty to keep it. After a change the browser asks you to log in again.",
+      fTitle: "Report title", fUser: "User name", fPass: "Password (at least 8 characters)", fPass2: "Repeat password",
+      secQvr: "QVR Face connection", hintQvr: "Use a NAS administrators-group account without 2-step verification. Leave empty to use CSV only.",
+      fHost: "NAS IP", fPort: "Port", fQUser: "NAS account", fQPass: "NAS password", fHttps: "Connect with HTTPS",
+      savedPw: "Saved (leave empty to keep)",
+      test: "Test connection", testing: "Testing…", testOk: (t) => `✅ Connected. Found ${t.length} analytics task(s): ${t.join(", ") || "(none)"}`,
+      testFail: "❌ Connection failed: ", missing: "Please fill in NAS IP, account and password.",
+      saveSetup: "Finish setup", saveSettings: "Save", saving: "Saving…",
+      saved: "✅ Saved.", savedSetup: "✅ Setup complete. Opening the dashboard — log in with the account you just created.",
+      pwMismatch: "The two passwords do not match.", pwShort: "The password must be at least 8 characters.", pwRequired: "Please set a dashboard password.",
+      secDiag: "Sync status", dLast: "Last sync", dErr: "Error", dResult: "Last result", dTypes: "API object_type",
+      none: "–", noErr: "None",
+    },
+  };
+  const $ = (id) => document.getElementById(id);
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+                  set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} } };
+  let lang = store.get("qvr-lang") || "zh"; if (!T[lang]) lang = "zh";
+  let setupMode = true, current = null;
+  const t = (k, ...a) => { const v = T[lang][k]; return typeof v === "function" ? v(...a) : v; };
+
+  function applyLang() {
+    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    $("btn-lang").textContent = lang === "zh" ? "EN" : "中文";
+    $("page-title").textContent = t(setupMode ? "setupTitle" : "settingsTitle");
+    $("page-sub").textContent = t(setupMode ? "setupSub" : "settingsSub");
+    $("hint-login").textContent = t(setupMode ? "hintLoginSetup" : "hintLoginSettings");
+    $("btn-save").textContent = t(setupMode ? "saveSetup" : "saveSettings");
+    $("qvr_password").placeholder = current && current.qvr_password_set ? t("savedPw") : "";
+    if (current && current.api) renderDiag(current.api);
+  }
+
+  function show(el, text, ok) { el.hidden = false; el.textContent = text; el.className = "msg " + (ok ? "ok" : "err"); }
+
+  function body() {
+    return {
+      setup_code: setupMode ? $("setup_code").value.trim().toUpperCase() : null,
+      title: $("title").value, app_user: $("app_user").value,
+      app_password: $("app_password").value || null,
+      qvr_host: $("qvr_host").value, qvr_port: $("qvr_port").value,
+      qvr_https: $("qvr_https").checked, qvr_user: $("qvr_user").value,
+      qvr_password: $("qvr_password").value || null,
+    };
+  }
+
+  async function post(url, data) {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+    let json = {}; try { json = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error(json.detail || res.statusText);
+    return json;
+  }
+
+  function renderDiag(api) {
+    $("diag").hidden = false;
+    const r = api.last_result;
+    const rows = [
+      [t("dLast"), api.last_sync || t("none")],
+      [t("dErr"), api.error || t("noErr")],
+      [t("dResult"), r ? `${r.from} → ${r.to} · read ${r.rows_read} · new ${r.rows_new}` : t("none")],
+      [t("dTypes"), r && r.object_types ? JSON.stringify(r.object_types) : t("none")],
+    ];
+    $("diag-list").innerHTML = "";
+    rows.forEach(([k, v]) => {
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      $("diag-list").append(dt, dd);
+    });
+  }
+
+  $("btn-lang").addEventListener("click", () => { lang = lang === "zh" ? "en" : "zh"; store.set("qvr-lang", lang); applyLang(); });
+
+  $("btn-test").addEventListener("click", async () => {
+    const b = body();
+    if (!b.qvr_host || !b.qvr_user || (!b.qvr_password && !(current && current.qvr_password_set))) {
+      return show($("test-msg"), t("missing"), false);
+    }
+    if (setupMode && !b.setup_code) return show($("test-msg"), t("codeRequired"), false);
+    show($("test-msg"), t("testing"), true);
+    try {
+      const r = await post(setupMode ? "/api/setup/test" : "/api/settings/test", b);
+      if (r.ok) show($("test-msg"), t("testOk", r.tasks || []), true);
+      else show($("test-msg"), t("testFail") + (r.error === "missing_fields" ? t("missing") : r.error), false);
+    } catch (e) { show($("test-msg"), e.message === "bad_setup_code" ? t("badCode") : t("testFail") + e.message, false); }
+  });
+
+  $("form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const b = body(), msg = $("save-msg");
+    if (setupMode && !b.setup_code) return show(msg, t("codeRequired"), false);
+    if (setupMode && !b.app_password) return show(msg, t("pwRequired"), false);
+    if (b.app_password && b.app_password.length < 8) return show(msg, t("pwShort"), false);
+    if ((b.app_password || "") !== ($("app_password2").value || "")) return show(msg, t("pwMismatch"), false);
+    show(msg, t("saving"), true);
+    try {
+      await post(setupMode ? "/api/setup" : "/api/settings", b);
+      $("app_password").value = ""; $("app_password2").value = ""; $("qvr_password").value = "";
+      if (setupMode) { show(msg, t("savedSetup"), true); setTimeout(() => { window.location.href = "/"; }, 1800); }
+      else { show(msg, t("saved"), true); if (b.app_password) setTimeout(() => { window.location.href = "/"; }, 1500); else load(); }
+    } catch (e) {
+      const map = { password_too_short: "pwShort", password_required: "pwRequired", bad_setup_code: "badCode" };
+      show(msg, map[e.message] ? t(map[e.message]) : e.message, false);
+    }
+  });
+
+  async function load() {
+    const state = await (await fetch("/api/setup/state")).json();
+    setupMode = !state.login_configured;
+    if (!setupMode) {
+      const res = await fetch("/api/settings");
+      if (!res.ok) { window.location.href = "/"; return; }
+      current = await res.json();
+      $("btn-back").hidden = false;
+      $("title").value = current.title || "";
+      $("app_user").value = current.app_user || "admin";
+      $("qvr_host").value = current.qvr_host || "";
+      $("qvr_port").value = current.qvr_port || "";
+      $("qvr_user").value = current.qvr_user || "";
+      $("qvr_https").checked = !!current.qvr_https;
+    } else {
+      $("code-card").hidden = false;
+      $("title").value = "QVR Face Report"; $("app_user").value = "admin"; $("qvr_port").value = "8080";
+      $("qvr_user").value = "qvrreport";
+    }
+    applyLang();
+  }
+  load();
+})();
+</script>
+</body>
+</html>
